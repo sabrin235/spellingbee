@@ -1,4 +1,5 @@
 const STORAGE_KEY = "wordwell-spelling-studio-v1";
+const MIN_COMPETITION_PARTICIPANTS = 2;
 const DEMO_ACCOUNTS = {
   admin: { email: "admin@wordwell.demo", password: "admin123", name: "Alex Morgan", label: "Administrator" },
   organizer: { email: "organizer@wordwell.demo", password: "organize123", name: "Jordan Williams", label: "Organizer" },
@@ -482,7 +483,9 @@ function startCompetition() {
   if (!requireRole(["admin", "organizer", "judge"])) return;
   const competition = state.competition;
   if (!competition || competition.status !== "ready") return;
-  if (competition.entries.length < 5) return showToast("Choose at least five spellers to start.");
+  if (competition.entries.length < MIN_COMPETITION_PARTICIPANTS) {
+    return showToast(`Choose at least ${MIN_COMPETITION_PARTICIPANTS} spellers to start.`);
+  }
   competition.status = "live";
   competition.round = 1;
   competition.turnIndex = 0;
@@ -609,7 +612,9 @@ function renderCompetition() {
       event.preventDefault();
       if (!requireRole(["admin", "organizer"])) return;
       const participantIds = $$("#competition-participants input:checked").map(input => input.value);
-      if (participantIds.length < 5) return showToast("Select at least five participants.");
+      if (participantIds.length < MIN_COMPETITION_PARTICIPANTS) {
+        return showToast(`Select at least ${MIN_COMPETITION_PARTICIPANTS} participants.`);
+      }
       createCompetition({
         title: $("#competition-title").value.trim(),
         grade: $("#competition-grade").value,
@@ -654,7 +659,7 @@ function renderCompetitionSetup() {
         <label>Competition title<input id="competition-title" required maxlength="60" placeholder="e.g. Friday Spelling Bee"></label>
         <label>Grade level<select id="competition-grade"><option>Mixed grades</option>${[4,5,6,7,8,9,10,11,12].map(grade => `<option>Grade ${grade}</option>`).join("")}</select></label>
         <label>Word difficulty<select id="competition-difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="any">All levels</option></select></label>
-        <label>Choose spellers</label><div class="checkbox-list" id="competition-participants">${participants || `<span>No participants yet. Add spellers first.</span>`}</div>
+        <label>Choose spellers (minimum 2)</label><div class="checkbox-list" id="competition-participants">${participants || `<span>No participants yet. Add spellers first.</span>`}</div>
         <button class="primary-button" type="submit">Create competition <span>→</span></button>
       </form>
     </section>

@@ -34,7 +34,7 @@ The GitHub Pages test site is available at <https://sabrin235.github.io/spelling
 - **A01–A03:** Create participants with name, grade, unique ID; register them; display ready, active, eliminated, and winner states.
 - **B01–B03:** Includes 36 grade- and difficulty-tagged words, chooses from the configured difficulty, and avoids repeated words in a competition.
 - **C01–C03:** Start a practice session, accept typed spellings, provide correct/incorrect feedback, and calculate the session score.
-- **D01–D03:** Create a titled, grade-level competition, register at least five sample participants, start the bee, and display its round.
+- **D01–D03:** Create a titled, grade-level competition, register at least two participants, start the bee, and display its round.
 - **E01–E05:** Show the current participant and judge-only word, record one result per turn, advance in visible roster order, eliminate after one miss, and require a correct championship word from the final speller. A missed championship word results in no champion; the app never awards a win simply because one speller remains.
 - **F01–F04:** Display and save results, persist state across reloads, keep the competition answer out of the student practice flow, and validate common inputs.
 - **F06:** Responsive layout, semantic controls, visible keyboard focus, and status announcements.
@@ -43,7 +43,7 @@ The GitHub Pages test site is available at <https://sabrin235.github.io/spelling
 
 ## Competition rules and word-pool safety
 
-The rules are shown before the bee starts: one incorrect answer eliminates a speller; active participants take one turn per round in roster order; the last remaining speller must correctly spell one additional championship word; a miss on that word means no champion. Competition answers are displayed only in the organizer/judge interface.
+The rules are shown before the bee starts: at least two spellers are required; one incorrect answer eliminates a speller; active participants take one turn per round in roster order; the last remaining speller must correctly spell one additional championship word; a miss on that word means no champion. Competition answers are displayed only in the organizer/judge interface.
 
 The app selects unused words from the configured difficulty and does not silently repeat them. If that pool is exhausted, the judge may explicitly log a word-reuse override or end the competition without a winner. Attempts, including logged override events, are retained in the competition record.
 
