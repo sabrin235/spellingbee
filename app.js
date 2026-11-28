@@ -71,10 +71,12 @@ function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     $(".saved-indicator").innerHTML = "<i></i> Saved in this browser";
+    return true;
   } catch (error) {
     console.error("Could not save Wordwell data.", error);
     $(".saved-indicator").textContent = "Could not save";
     showToast("Saving failed. Check this browser's storage settings.");
+    return false;
   }
 }
 
@@ -94,7 +96,8 @@ function canAccessView(view) {
     overview: ["admin", "organizer", "judge", "student"],
     practice: ["admin", "student"],
     competition: ["admin", "organizer", "judge"],
-    participants: ["admin", "organizer"]
+    participants: ["admin", "organizer"],
+    words: ["admin", "organizer"]
   };
   return Boolean(currentUser && allowedRoles[view]?.includes(currentUser.role));
 }
@@ -261,10 +264,11 @@ function navigate(view) {
   activeView = view;
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.view === view));
-  const labels = { overview: "Overview", practice: "Practice", competition: "Competition", participants: "Participants" };
+  const labels = { overview: "Overview", practice: "Practice", competition: "Competition", participants: "Participants", words: "Words" };
   $("#breadcrumb-current").textContent = labels[view];
   if (view === "competition") renderCompetition();
   if (view === "participants") renderParticipants();
+  if (view === "words") renderWords();
   if (view === "practice") renderPracticeView();
 }
 
@@ -299,6 +303,93 @@ function renderParticipants() {
       : "";
     return `<tr><td><div class="person-cell">${avatar(person)}${escapeHtml(person.name)}</div></td><td>Grade ${escapeHtml(person.grade)}</td><td class="id-cell">${escapeHtml(person.id)}</td><td><span class="status-pill">${label}</span></td>${actions}</tr>`;
   }).join("");
+}
+
+function renderWords() {
+  const competitionLive = state.competition?.status === "live";
+  const form = $("#word-form");
+  form.querySelectorAll("input, select, button").forEach(control => {
+    control.disabled = competitionLive;
+  });
+  $("#word-live-notice").classList.toggle("hidden", !competitionLive);
+  $("#word-count-chip").textContent = `${state.words.length} word${state.words.length === 1 ? "" : "s"}`;
+  const sortedWords = [...state.words].sort((a, b) => a.spelling.localeCompare(b.spelling));
+  $("#word-table").innerHTML = sortedWords.map(word => `
+    <tr>
+      <td>${escapeHtml(word.spelling)}</td>
+      <td>Grade ${escapeHtml(word.grade)}</td>
+      <td>${escapeHtml(word.difficulty.charAt(0).toUpperCase() + word.difficulty.slice(1))}</td>
+      <td><button class="remove-button" type="button" data-remove-word="${escapeHtml(word.id)}"${competitionLive ? " disabled" : ""}>Remove</button></td>
+    </tr>
+  `).join("") || `<tr><td colspan="4" class="word-empty">No words yet. Add a word to enable practice and competitions.</td></tr>`;
+}
+
+function canEditWordBank() {
+  if (!requireRole(["admin", "organizer"])) return false;
+  if (state.competition?.status === "live") {
+    showToast("Word changes are paused while a competition is live.");
+    return false;
+  }
+  return true;
+}
+
+function addWord(event) {
+  event.preventDefault();
+  if (!canEditWordBank()) return;
+  const spelling = $("#new-word-spelling").value.trim();
+  const grade = Number($("#new-word-grade").value);
+  const difficulty = $("#new-word-difficulty").value;
+  if (!spelling) return showToast("Enter a word spelling.");
+  if (!Number.isInteger(grade) || grade < 1 || grade > 12 ||
+      !["easy", "medium", "hard"].includes(difficulty)) {
+    return showToast("Choose a grade from 1 to 12 and a valid difficulty.");
+  }
+  if (state.words.some(word => word.spelling.toLowerCase() === spelling.toLowerCase())) {
+    return showToast("That word is already in the word bank.");
+  }
+  let id;
+  do {
+    id = `W-C-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  } while (state.words.some(word => word.id === id));
+  state.words.push({ id, spelling, grade, difficulty });
+  if (!persist()) {
+    state.words = state.words.filter(word => word.id !== id);
+    renderWords();
+    return;
+  }
+  $("#word-form").reset();
+  $("#new-word-grade").value = "4";
+  $("#new-word-difficulty").value = "medium";
+  renderWords();
+  renderOverview();
+  showToast(`${spelling} added to the shared word bank.`);
+}
+
+function removeWord(wordId) {
+  if (!canEditWordBank()) return;
+  const word = state.words.find(item => item.id === wordId);
+  if (!word) return showToast("That word is no longer in the word bank.");
+  requestConfirmation(
+    "Remove this word?",
+    `${word.spelling} will no longer be used in practice or future competitions. Saved competition history will remain.`,
+    "Remove word",
+    () => {
+      if (!canEditWordBank()) return;
+      if (!state.words.some(item => item.id === wordId)) {
+        return showToast("That word is no longer in the word bank.");
+      }
+      const previousWords = state.words;
+      state.words = previousWords.filter(item => item.id !== wordId);
+      if (!persist()) {
+        state.words = previousWords;
+        renderWords();
+        return;
+      }
+      renderWords();
+      renderOverview();
+      showToast(`${word.spelling} removed from the shared word bank.`);
+    }
+  );
 }
 
 function removeParticipant(participantId) {
@@ -485,6 +576,9 @@ function startCompetition() {
   if (!competition || competition.status !== "ready") return;
   if (competition.entries.length < MIN_COMPETITION_PARTICIPANTS) {
     return showToast(`Choose at least ${MIN_COMPETITION_PARTICIPANTS} spellers to start.`);
+  }
+  if (!state.words.some(word => competition.difficulty === "any" || word.difficulty === competition.difficulty)) {
+    return showToast(`There are no ${competition.difficulty === "any" ? "" : `${competition.difficulty} `}words available. Ask an admin or organizer to add words before starting.`);
   }
   competition.status = "live";
   competition.round = 1;
@@ -755,6 +849,11 @@ $("#participant-form").addEventListener("submit", event => {
 $("#participant-table").addEventListener("click", event => {
   const button = event.target.closest("[data-remove-participant]");
   if (button) removeParticipant(button.dataset.removeParticipant);
+});
+$("#word-form").addEventListener("submit", addWord);
+$("#word-table").addEventListener("click", event => {
+  const button = event.target.closest("[data-remove-word]");
+  if (button) removeWord(button.dataset.removeWord);
 });
 $("#confirmation-cancel").addEventListener("click", () => {
   confirmationAction = null;

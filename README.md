@@ -8,7 +8,8 @@ A no-install spelling practice and competition prototype for the Thanksgiving We
 2. The app starts with five fictional participants and a 36-word grade/difficulty bank.
 3. Use **Practice** to choose a speller, difficulty, and session length. Submit each spelling to see feedback and a score.
 4. Use **Competition** to create a bee, select participants, and set a word level. Start it, hear the judge-only word read aloud, then record each answer. Use **Hear word aloud** to replay it.
-5. Continue until the championship turn is offered. A correct championship answer determines the winner. Refresh the browser to verify that the roster, practice history, and competition results persist.
+5. Admins and organizers can use **Words** to add or remove words for both practice and future competitions. Word changes are paused during a live competition.
+6. Continue until the championship turn is offered. A correct championship answer determines the winner. Refresh the browser to verify that the roster, practice history, and competition results persist.
 
 Use the **↻** control in the top bar to restore the fictional starter data and clear local history.
 
@@ -18,8 +19,8 @@ Choose a role card on the sign-in page to fill in its demo credentials, then sel
 
 | Role | Demo email | Demo password | Access |
 |---|---|---|---|
-| Administrator | `admin@wordwell.demo` | `admin123` | Overview, practice, participants, competitions, and demo reset |
-| Organizer | `organizer@wordwell.demo` | `organize123` | Manage participants, set up competitions, and run the competition |
+| Administrator | `admin@wordwell.demo` | `admin123` | Overview, practice, participants, word bank, competitions, and demo reset |
+| Organizer | `organizer@wordwell.demo` | `organize123` | Manage participants and the shared word bank; set up and run competitions |
 | Judge | `judge@wordwell.demo` | `judge123` | Competition judge desk, spoken words, and answer recording |
 | Student | `student@wordwell.demo` | `student123` | Spoken-word practice and personal practice scores for the Avery Brooks demo profile |
 
@@ -40,6 +41,7 @@ The GitHub Pages test site is available at <https://sabrin235.github.io/spelling
 - **F06:** Responsive layout, semantic controls, visible keyboard focus, and status announcements.
 - Words are read aloud in practice and during competitions using the browser's built-in speech synthesis. The **Hear word aloud** control replays the current word.
 - Administrators and organizers can remove roster participants. A participant in a ready/live competition cannot be removed until that competition is canceled or finished. The Avery Brooks demo profile is protected because it is linked to the sample student login; completed competition history remains available after removing other participants.
+- Administrators and organizers can add or remove words from one shared grade/difficulty word bank. The same words are used by practice and competitions; edits are blocked while a competition is live, and saved competition history remains intact after removal.
 
 ## Competition rules and word-pool safety
 
